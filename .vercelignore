@@ -1,0 +1,12 @@
+node_modules
+**/node_modules
+frontend/dist
+frontend/tsconfig.tsbuildinfo
+backend/.venv
+backend/.pytest_cache
+backend/**/__pycache__
+backend/*.db
+chroma_data
+.env
+.env.local
+.git
