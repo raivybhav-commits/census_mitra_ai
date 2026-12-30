@@ -121,6 +121,9 @@ export function AdminPage() {
 
   // Forms
   const [docForm, setDocForm] = useState({ title: "", source_org: "Census Reference (DEMO)", category: "basics", version: "1.0", raw_content: "" });
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [pdfTitle, setPdfTitle] = useState("");
+  const [uploadingPdf, setUploadingPdf] = useState(false);
   const [annTitle, setAnnTitle] = useState("");
   const [annSummary, setAnnSummary] = useState("");
   const [faqQ, setFaqQ] = useState("");
@@ -446,6 +449,61 @@ export function AdminPage() {
                 <textarea className="cm-input md:col-span-2" rows={3} placeholder="Paste clean public census awareness text (no PII)..." required minLength={20} value={docForm.raw_content} onChange={(e) => setDocForm({ ...docForm, raw_content: e.target.value })} />
                 <button type="submit" className="cm-btn-primary md:w-fit">Ingest &amp; Chunk Document</button>
               </form>
+
+              <div className="mt-6 border-t border-[#E6EFFA] pt-5">
+                <h3 className="text-sm font-bold text-[#142B4A] mb-2">
+                  Upload PDF / TXT / MD Manual into Chatbot Knowledge Base
+                </h3>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!pdfFile) return;
+                    setUploadingPdf(true);
+                    try {
+                      const fd = new FormData();
+                      fd.append("title", pdfTitle.trim() || pdfFile.name.replace(/\.[^.]+$/, ""));
+                      fd.append("source_org", "Uploaded Census Manual");
+                      fd.append("category", "manual");
+                      fd.append("language", "en");
+                      fd.append("version", "2027.1");
+                      fd.append("status", isSuperAdmin || canReview ? "approved" : "draft");
+                      fd.append("file", pdfFile);
+                      const res = await apiRequest<{ chunk_count: number; status: string }>(
+                        "/admin/documents/upload",
+                        { method: "POST", body: fd },
+                        true
+                      );
+                      setPdfFile(null);
+                      setPdfTitle("");
+                      notify(`Uploaded & indexed ${res.chunk_count} chunks (${res.status}).`);
+                      loadAll();
+                    } catch (err) {
+                      notify(err instanceof Error ? err.message : "Upload failed");
+                    } finally {
+                      setUploadingPdf(false);
+                    }
+                  }}
+                  className="grid gap-3 md:grid-cols-3 items-center"
+                >
+                  <input
+                    className="cm-input"
+                    placeholder="Manual Title (e.g. English Census Manual 2027)"
+                    value={pdfTitle}
+                    onChange={(e) => setPdfTitle(e.target.value)}
+                  />
+                  <input
+                    type="file"
+                    accept=".pdf,.txt,.md"
+                    required
+                    onChange={(e) => setPdfFile(e.target.files?.[0] || null)}
+                    className="text-xs text-[#47607E] file:mr-3 file:rounded-xl file:border-0 file:bg-[#EBF3FC] file:px-3 file:py-2 file:text-xs file:font-bold file:text-[#2878E5]"
+                  />
+                  <button type="submit" disabled={uploadingPdf || !pdfFile} className="cm-btn-navy md:w-fit">
+                    <Upload className="h-4 w-4" />
+                    {uploadingPdf ? "Indexing PDF..." : "Upload & Train RAG"}
+                  </button>
+                </form>
+              </div>
             </div>
           )}
 

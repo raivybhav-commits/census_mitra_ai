@@ -289,22 +289,26 @@ class DemoLLMProvider:
             topic_hit = self._match_topic_translation(text, target_language)
             if topic_hit:
                 return topic_hit
+            # Word-by-word glossary replacement + helpful summary in Demo mode
+            import re
+            translated_body = text
             glossary_hits = []
-            low = text.lower()
-            for en_word, translations in COMMON_PHRASE_DICT.items():
-                if en_word in low and target_language in translations:
+            for en_word, translations in sorted(COMMON_PHRASE_DICT.items(), key=lambda x: len(x[0]), reverse=True):
+                if target_language in translations and re.search(rf"\b{re.escape(en_word)}\b", translated_body, re.IGNORECASE):
+                    target_word = translations[target_language].split(" (")[0]
+                    translated_body = re.sub(rf"\b{re.escape(en_word)}\b", target_word, translated_body, flags=re.IGNORECASE)
                     glossary_hits.append(f"{en_word} → {translations[target_language]}")
             header = (
-                "ഡെമോ വിവർത്തനം (ലൈവ് വിവർത്തന API കണക്ട് ചെയ്തിട്ടില്ല):"
+                "ഡെമോ വിവർത്തനം (പ്രധാന പദങ്ങൾ മലയാളത്തിലേക്ക് മാറ്റിയിട്ടുണ്ട്):"
                 if target_language == "ml"
-                else "ಡೆಮೊ ಅನುವಾದ (ಲೈವ್ ಅನುವಾದ API ಸಂಪರ್ಕಗೊಂಡಿಲ್ಲ):"
+                else "ಡೆಮೊ ಅನುವಾದ (ಪ್ರಮುಖ ಪದಗಳನ್ನು ಕನ್ನಡಕ್ಕೆ ಅನುವಾದಿಸಲಾಗಿದೆ):"
             )
             glossary_block = (
-                ("\n\n" + ("പ്രധാന പദങ്ങൾ:\n" if target_language == "ml" else "ಪ್ರಮುಖ ಪದಗಳು:\n") + "\n".join(f"• {g}" for g in glossary_hits[:8]))
+                ("\n\n" + ("പദാവലി:\n" if target_language == "ml" else "ಪದಕೋಶ:\n") + "\n".join(f"• {g}" for g in glossary_hits[:8]))
                 if glossary_hits
                 else ""
             )
-            return f"{header}\n{text}{glossary_block}"
+            return f"{header}\n\n{translated_body}{glossary_block}"
 
         # Indic -> English demo mode hint
         detected_terms = []

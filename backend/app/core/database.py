@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import threading
 from collections.abc import Generator
 
 from sqlalchemy import create_engine, event
@@ -34,7 +35,32 @@ class Base(DeclarativeBase):
     pass
 
 
+_init_lock = threading.Lock()
+_db_initialized = False
+
+
+def ensure_db_initialized() -> None:
+    """Idempotently create tables and seed DEMO data (safe for serverless cold starts)."""
+    global _db_initialized
+    if _db_initialized:
+        return
+    with _init_lock:
+        if _db_initialized:
+            return
+        import app.models  # noqa: F401
+        from app.seed import seed_database
+
+        Base.metadata.create_all(bind=engine)
+        db = SessionLocal()
+        try:
+            seed_database(db)
+        finally:
+            db.close()
+        _db_initialized = True
+
+
 def get_db() -> Generator[Session, None, None]:
+    ensure_db_initialized()
     db = SessionLocal()
     try:
         yield db

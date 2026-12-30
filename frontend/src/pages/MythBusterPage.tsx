@@ -56,7 +56,9 @@ export function MythBusterPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    apiRequest<MythEntry[]>("/myths").then(setMyths).catch(() => null);
+    apiRequest<MythEntry[]>("/myths")
+      .then(setMyths)
+      .catch(() => setError("Could not load myth library. Check backend connection."));
   }, []);
 
   const handleCheck = async (text: string) => {

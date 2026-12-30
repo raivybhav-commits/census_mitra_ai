@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 import re
 from collections import Counter
@@ -227,37 +228,62 @@ async def admin_upload_document_file(
     category: str = Form("general"),
     language: str = Form("en"),
     version: str = Form("1.0"),
+    status: str = Form("approved"),
     file: UploadFile = File(...),
     user: User = Depends(require_roles(["super_admin", "content_admin", "reviewer"])),
     db: Session = Depends(get_db),
 ):
     raw_bytes = await file.read()
-    if len(raw_bytes) > 2 * 1024 * 1024:
-        raise HTTPException(status_code=400, detail="File exceeds 2 MB limit.")
-    try:
-        text = raw_bytes.decode("utf-8")
-    except UnicodeDecodeError:
-        raise HTTPException(status_code=400, detail="Only UTF-8 .txt and .md files are supported in zero-dependency demo mode.")
+    if len(raw_bytes) > 15 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="File exceeds 15 MB limit.")
+
+    filename = (file.filename or "document.txt").lower()
+    if filename.endswith(".pdf"):
+        try:
+            from pypdf import PdfReader
+
+            reader = PdfReader(io.BytesIO(raw_bytes))
+            pages_text = [page.extract_text() or "" for page in reader.pages]
+            text = "\n\n".join(p.strip() for p in pages_text if p.strip())
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Could not extract text from PDF: {exc}")
+        if len(text.strip()) < 20:
+            raise HTTPException(
+                status_code=400,
+                detail="PDF appears to be scanned/image-only with no extractable text.",
+            )
+    else:
+        try:
+            text = raw_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            raise HTTPException(status_code=400, detail="Only PDF or UTF-8 .txt/.md files are supported.")
+
     if check_sensitive_input(text).blocked:
         raise HTTPException(status_code=400, detail="Uploaded document contains blocked sensitive data (Aadhaar/OTP/confidential ID).")
+
+    effective_status = status if status in ("draft", "approved", "archived") else "draft"
+    if effective_status == "approved" and user.role == "content_admin":
+        effective_status = "draft"
+
     doc = Document(
         title=title,
         source_org=source_org,
         source_url=source_url or None,
         category=category,
         language=language,
-        jurisdiction="Kasaragod, Kerala",
+        jurisdiction="India / Kasaragod Pilot",
         version=version,
-        status="draft",
-        is_demo=True,
+        status=effective_status,
+        is_demo=False,
         raw_content=text,
-        summary=text[:180],
+        summary=text[:220],
         uploaded_by=user.id,
+        approved_by=user.id if effective_status == "approved" else None,
     )
     db.add(doc)
     db.flush()
     chunks = index_document(db, doc)
-    _audit(db, user, "document_file_uploaded", "document", doc.id, f"{file.filename} ({chunks} chunks)")
+    _audit(db, user, "document_file_uploaded", "document", doc.id, f"{file.filename} ({chunks} chunks, {effective_status})")
     db.commit()
     return {"id": doc.id, "status": doc.status, "chunk_count": chunks, "filename": file.filename}
 

@@ -24,10 +24,18 @@ export function PublicUpdatesPage() {
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
   const [sources, setSources] = useState<PublicDoc[]>([]);
   const [category, setCategory] = useState("all");
+  const [loadErr, setLoadErr] = useState<string | null>(null);
 
   useEffect(() => {
-    apiRequest<AnnouncementItem[]>("/announcements").then(setAnnouncements).catch(() => null);
-    apiRequest<PublicDoc[]>("/documents/public").then(setSources).catch(() => null);
+    Promise.all([
+      apiRequest<AnnouncementItem[]>("/announcements"),
+      apiRequest<PublicDoc[]>("/documents/public"),
+    ])
+      .then(([anns, docs]) => {
+        setAnnouncements(anns);
+        setSources(docs);
+      })
+      .catch(() => setLoadErr("Could not reach backend API. Please try again."));
   }, []);
 
   const filtered =
@@ -43,6 +51,11 @@ export function PublicUpdatesPage() {
       />
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-12">
+        {loadErr && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">
+            {loadErr}
+          </div>
+        )}
         {/* Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap gap-2">

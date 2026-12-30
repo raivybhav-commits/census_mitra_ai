@@ -9,9 +9,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.admin_routes import router as admin_router
 from app.api.public_routes import router as public_router
 from app.core.config import get_settings
-from app.core.database import Base, SessionLocal, engine
+from app.core.database import ensure_db_initialized
 from app.core.rate_limit import RateLimitMiddleware
-from app.seed import seed_database
 
 settings = get_settings()
 logging.basicConfig(
@@ -23,13 +22,8 @@ logger = logging.getLogger("census_mitra")
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    db = SessionLocal()
-    try:
-        seed_database(db)
-        logger.info("Census Mitra AI initialized (%s mode, pilot=%s)", settings.effective_llm_mode, settings.pilot_region)
-    finally:
-        db.close()
+    ensure_db_initialized()
+    logger.info("Census Mitra AI initialized (%s mode, pilot=%s)", settings.effective_llm_mode, settings.pilot_region)
     yield
 
 

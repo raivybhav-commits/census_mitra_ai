@@ -114,7 +114,7 @@ export function LearningHubPage() {
               </div>
             </div>
 
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {cards.map((card) => {
                 const isFlipped = !!flippedIds[card.id];
                 return (
@@ -122,16 +122,14 @@ export function LearningHubPage() {
                     key={card.id}
                     type="button"
                     onClick={() => toggleFlip(card.id)}
-                    className="perspective-1000 h-52 sm:h-60 w-full text-left focus:outline-none"
+                    className="h-52 sm:h-60 w-full text-left focus:outline-none transition-transform active:scale-[0.98]"
                     aria-label={`Flip learning card ${card.front_en}`}
                   >
-                    <div
-                      className={`relative h-full w-full transition-transform duration-500 transform-style-3d ${
-                        isFlipped ? "rotate-y-180" : ""
-                      }`}
-                    >
-                      {/* Front */}
-                      <div className="backface-hidden absolute inset-0 cm-card flex flex-col justify-between p-6 border-t-4" style={{ borderTopColor: card.accent_color }}>
+                    {!isFlipped ? (
+                      <div
+                        className="h-full w-full cm-card flex flex-col justify-between p-5 sm:p-6 border-t-4 hover:shadow-card-hover"
+                        style={{ borderTopColor: card.accent_color }}
+                      >
                         <div className="flex items-center justify-between">
                           <span className="rounded-full bg-[#F2F7FD] px-2.5 py-1 text-[10px] font-bold uppercase text-[#2878E5]">
                             {card.category}
@@ -140,7 +138,7 @@ export function LearningHubPage() {
                             {card.difficulty}
                           </span>
                         </div>
-                        <h3 className="text-lg font-extrabold text-[#142B4A] leading-snug">
+                        <h3 className="text-base sm:text-lg font-extrabold text-[#142B4A] leading-snug">
                           {pickLocalized(card as unknown as Record<string, unknown>, "front", language)}
                         </h3>
                         <div className="flex items-center justify-between text-xs font-semibold text-[#2878E5]">
@@ -152,20 +150,19 @@ export function LearningHubPage() {
                           )}
                         </div>
                       </div>
-
-                      {/* Back */}
-                      <div className="backface-hidden rotate-y-180 absolute inset-0 rounded-2xl bg-[#142B4A] p-6 text-white shadow-card flex flex-col justify-between">
+                    ) : (
+                      <div className="h-full w-full rounded-2xl bg-[#142B4A] p-5 sm:p-6 text-white shadow-card flex flex-col justify-between border-t-4 border-t-[#18B6A4]">
                         <span className="text-[10px] font-bold uppercase tracking-wider text-[#18B6A4]">
                           Verified Awareness Summary
                         </span>
-                        <p className="text-sm leading-relaxed text-[#E7F0FB]">
+                        <p className="text-xs sm:text-sm leading-relaxed text-[#E7F0FB]">
                           {pickLocalized(card as unknown as Record<string, unknown>, "back", language)}
                         </p>
                         <span className="text-[11px] text-[#9BB4D1] inline-flex items-center gap-1">
                           <RotateCw className="h-3 w-3" /> Tap to flip back
                         </span>
                       </div>
-                    </div>
+                    )}
                   </button>
                 );
               })}

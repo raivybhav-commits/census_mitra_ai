@@ -9,11 +9,13 @@ python-multipart>=0.0.12
 sqlalchemy>=2.0.35
 alembic>=1.14.0
 
-# Optional Production Drivers (install when deploying with PostgreSQL / pgvector / ChromaDB / PDF parsing)
+# PDF & Document Parsing
+pypdf>=5.0.0
+
+# Optional Production Drivers (install when deploying with PostgreSQL / pgvector / ChromaDB)
 # psycopg[binary]>=3.2.0
 # pgvector>=0.3.6
 # chromadb>=0.5.0
-# pypdf>=5.0.0
 
 # Testing
 pytest>=8.3.0

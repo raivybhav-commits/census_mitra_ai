@@ -143,6 +143,45 @@ DEMO_DOCUMENTS = [
             "and local district administration guidance."
         ),
     },
+    {
+        "title": "Census 2027 Digital Framework & Self-Enumeration Guide (Public Reference)",
+        "source_org": "Census of India 2027 Public Reference",
+        "source_url": "https://censusindia.gov.in/",
+        "category": "digital_census",
+        "language": "en",
+        "jurisdiction": "India",
+        "version": "1.0",
+        "summary": "Overview of digital enumeration, mobile apps, CMMS portal, and 11-digit Self-Enumeration ID (SE ID).",
+        "raw_content": (
+            "Census of India 2027 is designed as a digital census exercise using dedicated mobile applications for field "
+            "enumerators and a web portal for citizen self-enumeration, tracked through the Census Management & Monitoring "
+            "System (CMMS) at cmms.censusindia.gov.in.\n\n"
+            "Self-Enumeration Option: Citizens may complete self-enumeration online via the official portal (se.census.gov.in) "
+            "during the officially notified window prior to field visits. Upon submission, an 11-digit Self-Enumeration ID (SE ID) "
+            "is generated, which can be shared with the visiting enumerator for verification and matching.\n\n"
+            "Two Phases: Phase I is the Houselisting and Housing Census (HLO), focusing on building structures, housing conditions, "
+            "household amenities, and assets. Phase II is Population Enumeration (PE), covering individual demographic details."
+        ),
+    },
+    {
+        "title": "Phase I: Houselisting & Housing Census (HLO) 33-Item Schedule Overview",
+        "source_org": "Census of India 2027 Public Reference",
+        "source_url": "https://censusindia.gov.in/",
+        "category": "houselisting",
+        "language": "en",
+        "jurisdiction": "India",
+        "version": "1.0",
+        "summary": "Summary of the 33 Houselisting & Housing Census items: building, materials, amenities, and assets.",
+        "raw_content": (
+            "The Phase I Houselisting and Housing Census (HLO) schedule covers 33 structured items across building identification, "
+            "housing materials, household demographics, water/sanitation/power amenities, and asset ownership.\n\n"
+            "1. Building & House Identification: Building number (municipal/local/census) and Census house number.\n"
+            "2. Construction Materials & Usage: Predominant material of floor, wall, and roof; house use (residence, shop, office, vacant) and condition.\n"
+            "3. Basic Household Info: Household number, normal residents count, name and sex of head of household, SC/ST/Other status, ownership status, exclusive dwelling rooms, and married couples.\n"
+            "4. Amenities: Main source & availability of drinking water, main source of lighting, latrine access & type, wastewater outlet, bathing facility, kitchen, LPG/PNG connection, and main cooking fuel.\n"
+            "5. Assets & Communication: Radio/transistor, television, internet access, laptop/computer, telephone/mobile/smartphone, bicycle, scooter/motorcycle/moped, car/jeep/van, main cereal consumed, and contact mobile number for census communication."
+        ),
+    },
 ]
 
 DEMO_FAQS = [
@@ -554,27 +593,29 @@ def seed_database(db: Session) -> None:
         db.flush()
         super_admin = db.query(User).filter(User.email == "admin@censusmitra.demo").first()
 
-    # 2. Documents + RAG Chunks
-    if db.query(Document).count() == 0:
-        for d in DEMO_DOCUMENTS:
-            doc = Document(
-                title=d["title"],
-                source_org=d["source_org"],
-                source_url=d["source_url"],
-                category=d["category"],
-                language=d["language"],
-                jurisdiction=d["jurisdiction"],
-                version=d["version"],
-                status="approved",
-                is_demo=True,
-                raw_content=d["raw_content"],
-                summary=d["summary"],
-                uploaded_by=super_admin.id if super_admin else None,
-                approved_by=super_admin.id if super_admin else None,
-            )
-            db.add(doc)
-            db.flush()
-            index_document(db, doc)
+    # 2. Documents + RAG Chunks (insert any missing reference docs by title)
+    existing_titles = {row[0] for row in db.query(Document.title).all()}
+    for d in DEMO_DOCUMENTS:
+        if d["title"] in existing_titles:
+            continue
+        doc = Document(
+            title=d["title"],
+            source_org=d["source_org"],
+            source_url=d["source_url"],
+            category=d["category"],
+            language=d["language"],
+            jurisdiction=d["jurisdiction"],
+            version=d["version"],
+            status="approved",
+            is_demo=True,
+            raw_content=d["raw_content"],
+            summary=d["summary"],
+            uploaded_by=super_admin.id if super_admin else None,
+            approved_by=super_admin.id if super_admin else None,
+        )
+        db.add(doc)
+        db.flush()
+        index_document(db, doc)
 
     # 3. FAQs
     if db.query(FAQ).count() == 0:
