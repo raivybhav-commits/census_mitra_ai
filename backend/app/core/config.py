@@ -29,7 +29,11 @@ class Settings(BaseSettings):
     rate_limit_requests_per_minute: int = 120
     rate_limit_ai_requests_per_minute: int = 30
 
-    database_url: str = "sqlite:///./census_mitra.db"
+    database_url: str = (
+        "sqlite:////tmp/census_mitra.db"
+        if os.environ.get("VERCEL")
+        else "sqlite:///./census_mitra.db"
+    )
 
     vector_store_backend: str = "local_hybrid"
     chroma_persist_dir: str = "./chroma_data"
@@ -59,6 +63,12 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> List[str]:
         origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip()
+            if host:
+                url = host if host.startswith("http") else f"https://{host}"
+                if url not in origins:
+                    origins.append(url)
         return origins or ["http://localhost:5173"]
 
     @property
@@ -79,7 +89,3 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
-
-
-# Ensure SQLite path resolves cleanly relative to backend working directory
-os.makedirs(os.path.dirname(os.path.abspath("census_mitra.db")), exist_ok=True)
