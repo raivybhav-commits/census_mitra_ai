@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-scale: 1;
+    --line-height-scale: 1.6;
+  }
+
+  html {
+    font-size: calc(16px * var(--font-scale));
+    scroll-behavior: smooth;
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+    max-width: 100%;
+    background-color: #f2f7fd;
+    color: #142b4a;
+    line-height: var(--line-height-scale);
+    font-family: "Plus Jakarta Sans", "Noto Sans Malayalam", "Noto Sans Kannada", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  img,
+  svg,
+  video {
+    max-width: 100%;
+  }
+}
+
+/* Accessibility Modes */
+html.a11y-high-contrast body {
+  background-color: #0b1320 !important;
+  color: #ffffff !important;
+}
+
+html.a11y-high-contrast .cm-card {
+  background-color: #132033 !important;
+  color: #ffffff !important;
+  border-color: #ffc857 !important;
+  box-shadow: none !important;
+}
+
+html.a11y-high-contrast .cm-muted {
+  color: #e2e8f0 !important;
+}
+
+html.a11y-dyslexic body,
+html.a11y-dyslexic button,
+html.a11y-dyslexic input,
+html.a11y-dyslexic textarea,
+html.a11y-dyslexic select {
+  font-family: "Atkinson Hyperlegible", Verdana, sans-serif !important;
+  letter-spacing: 0.03em;
+  word-spacing: 0.08em;
+}
+
+html.a11y-reduced-motion *,
+html.a11y-reduced-motion *::before,
+html.a11y-reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+html.a11y-wide-spacing body {
+  line-height: 1.95 !important;
+  letter-spacing: 0.025em;
+}
+
+@layer components {
+  .cm-card {
+    @apply bg-white rounded-2xl border border-[#DCE8F7] shadow-card transition-all duration-300;
+  }
+  .cm-card-hover {
+    @apply cm-card hover:shadow-card-hover hover:-translate-y-1 hover:border-[#B9D3F5];
+  }
+  .cm-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#2878E5] px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all hover:bg-[#1E62C4] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+  .cm-btn-navy {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] px-5 py-2.5 text-sm font-semibold text-white shadow-soft transition-all hover:bg-[#1E3C66] active:scale-[0.98] disabled:opacity-50;
+  }
+  .cm-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-white border border-[#D4E3F6] px-4 py-2.5 text-sm font-semibold text-[#142B4A] transition-all hover:bg-[#EBF3FC] hover:border-[#2878E5]/40;
+  }
+  .cm-input {
+    @apply w-full rounded-xl border border-[#CFE0F5] bg-white px-4 py-3 text-sm text-[#142B4A] placeholder:text-[#7C93B0] focus:border-[#2878E5] focus:outline-none focus:ring-4 focus:ring-[#2878E5]/15 transition-all;
+  }
+  .cm-badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+  .cm-hero-mesh {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(40, 120, 229, 0.22), transparent 42%),
+      radial-gradient(circle at 86% 12%, rgba(24, 182, 164, 0.22), transparent 40%),
+      radial-gradient(circle at 75% 88%, rgba(128, 103, 232, 0.18), transparent 42%),
+      linear-gradient(135deg, #142b4a 0%, #1a3b68 58%, #16496b 100%);
+  }
+}
+
+/* Accessible Focus Rings */
+:focus-visible {
+  outline: 3px solid #2878e5;
+  outline-offset: 2px;
+}
+
+/* 3D Flashcard Flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}

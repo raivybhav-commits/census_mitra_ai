@@ -1,0 +1,61 @@
+{
+  "name": "Census Mitra AI — Optional Civic Automation Workflows (DEMO)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "census-mitra/announcement-approved",
+        "responseMode": "onReceived"
+      },
+      "id": "webhook-announcement-approved",
+      "name": "On Announcement Approved",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 220]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nreturn [{\n  json: {\n    event: 'announcement_published',\n    id: payload.id,\n    title_en: payload.title_en,\n    jurisdiction: payload.jurisdiction || 'Kasaragod, Kerala',\n    notice: 'DEMO automation payload — verify before dispatching to public channels.',\n    dispatched_at: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "format-dispatch",
+      "name": "Format Multilingual Dispatch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 220]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "census-mitra/document-ingested",
+        "responseMode": "onReceived"
+      },
+      "id": "webhook-doc-ingested",
+      "name": "On Document Ingested",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nreturn [{\n  json: {\n    event: 'document_indexed',\n    document_id: payload.document_id,\n    version: payload.version,\n    chunk_count: payload.chunk_count,\n    status: 'ready_for_reviewer_check'\n  }\n}];"
+      },
+      "id": "notify-reviewer",
+      "name": "Prepare Reviewer Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 420]
+    }
+  ],
+  "connections": {
+    "On Announcement Approved": {
+      "main": [[{"node": "Format Multilingual Dispatch", "type": "main", "index": 0}]]
+    },
+    "On Document Ingested": {
+      "main": [[{"node": "Prepare Reviewer Digest", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "meta": {
+    "description": "Optional n8n workflow template for Census Mitra AI. Receives privacy-safe webhooks for announcement approvals and document ingestion."
+  }
+}
