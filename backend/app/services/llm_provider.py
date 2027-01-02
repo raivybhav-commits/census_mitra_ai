@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
 import urllib.request
 from typing import Dict, List, Protocol
 
 from app.core.config import get_settings
 from app.schemas import Citation
 
+logger = logging.getLogger("census_mitra.llm")
 settings = get_settings()
 
 DISCLAIMERS: Dict[str, str] = {
@@ -20,36 +23,30 @@ INSUFFICIENT_MESSAGES: Dict[str, str] = {
         "I could not find enough approved evidence in the current Census Mitra knowledge base to answer "
         "this reliably. I do not invent official dates, statistics, or announcements. Please check the "
         "official Office of the Registrar General & Census Commissioner portal (censusindia.gov.in) or "
-        "try asking about census privacy, enumerator verification, the Census Act 1948, or general awareness topics."
+        "connect a Gemini API key for broader census Q&A."
     ),
     "ml": (
-        "ഈ ചോദ്യത്തിന് വിശ്വസനീയമായി ഉത്തരം നൽകാൻ അംഗീകൃത രേഖകളിൽ മതിയായ തെളിവുകൾ കണ്ടെത്താനായില്ല. "
-        "ഔദ്യോഗിക തീയതികളോ സ്ഥിതിവിവരക്കണക്കുകളോ പ്രഖ്യാപനങ്ങളോ ഞാൻ സ്വയം സൃഷ്ടിക്കാറില്ല. "
-        "ദയവായി ഔദ്യോഗിക സെൻസസ് പോർട്ടൽ (censusindia.gov.in) പരിശോധിക്കുക, അല്ലെങ്കിൽ സെൻസസ് സ്വകാര്യത, "
-        "എന്യൂമറേറ്റർ തിരിച്ചറിയൽ, 1948 സെൻസസ് നിയമം എന്നിവയെക്കുറിച്ച് ചോദിക്കുക."
+        "ഈ ചോദ്യത്തിന് വിശ്വസനീയമായി ഉത്തരം നൽകാൻ നിലവിലെ രേഖകളിൽ മതിയായ തെളിവുകൾ കണ്ടെത്താനായില്ല. "
+        "ഔദ്യോഗിക തീയതികളോ സ്ഥിതിവിവരക്കണക്കുകളോ ഞാൻ സ്വയം സൃഷ്ടിക്കാറില്ല. "
+        "ദയവായി ഔദ്യോഗിക സെൻസസ് പോർട്ടൽ (censusindia.gov.in) പരിശോധിക്കുക."
     ),
     "kn": (
-        "ಈ ಪ್ರಶ್ನೆಗೆ ವಿಶ್ವಾಸಾರ್ಹವಾಗಿ ಉತ್ತರಿಸಲು ಅನುಮೋದಿತ ದಾಖಲೆಗಳಲ್ಲಿ ಸಾಕಷ್ಟು ಪುರಾವೆಗಳು ಕಂಡುಬರಲಿಲ್ಲ. "
-        "ನಾನು ಅಧಿಕೃತ ದಿನಾಂಕಗಳು, ಅಂಕಿಅಂಶಗಳು ಅಥವಾ ಪ್ರಕಟಣೆಗಳನ್ನು ಊಹಿಸಿ ಹೇಳುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಅಧಿಕೃತ "
-        "ಜನಗಣತಿ ಪೋರ್ಟಲ್ (censusindia.gov.in) ಪರಿಶೀಲಿಸಿ ಅಥವಾ ಗೌಪ್ಯತೆ, ಗಣತಿದಾರರ ಗುರುತಿನ ಚೀಟಿ, "
-        "1948 ಜನಗಣತಿ ಕಾಯ್ದೆಯ ಕುರಿತು ಕೇಳಿ."
+        "ಈ ಪ್ರಶ್ನೆಗೆ ವಿಶ್ವಾಸಾರ್ಹವಾಗಿ ಉತ್ತರಿಸಲು ಪ್ರಸ್ತುತ ದಾಖಲೆಗಳಲ್ಲಿ ಸಾಕಷ್ಟು ಪುರಾವೆಗಳು ಕಂಡುಬರಲಿಲ್ಲ. "
+        "ನಾನು ಅಧಿಕೃತ ದಿನಾಂಕಗಳು ಅಥವಾ ಅಂಕಿಅಂಶಗಳನ್ನು ಊಹಿಸಿ ಹೇಳುವುದಿಲ್ಲ. ದಯವಿಟ್ಟು ಅಧಿಕೃತ "
+        "ಜನಗಣತಿ ಪೋರ್ಟಲ್ (censusindia.gov.in) ಪರಿಶೀಲಿಸಿ."
     ),
 }
 
-# Curated trilingual glossary / phrasebook for realistic, transparent Demo translation & simplification
 MULTILINGUAL_SUMMARIES: Dict[str, Dict[str, str]] = {
     "en": {
-        "prefix": "Based on approved reference documents in Census Mitra AI (DEMO mode — verify official circulars on censusindia.gov.in):",
         "fallback_simplify": "In simple terms: ",
         "bullet_intro": "Key points:",
     },
     "ml": {
-        "prefix": "സെൻസസ് മിത്ര AI-യിലെ അംഗീകൃത റഫറൻസ് രേഖകളുടെ അടിസ്ഥാനത്തിൽ (ഡെമോ മോഡ് — ഔദ്യോഗിക അറിയിപ്പുകൾക്ക് censusindia.gov.in കാണുക):",
         "fallback_simplify": "ലളിതമായി പറഞ്ഞാൽ: ",
         "bullet_intro": "പ്രധാന കാര്യങ്ങൾ:",
     },
     "kn": {
-        "prefix": "ಸೆನ್ಸಸ್ ಮಿತ್ರ AI ನ ಅನುಮೋದಿತ ಉಲ್ಲೇಖ ದಾಖಲೆಗಳ ಆಧಾರದ ಮೇಲೆ (ಡೆಮೊ ಮೋಡ್ — ಅಧಿಕೃತ ಪ್ರಕಟಣೆಗಳಿಗೆ censusindia.gov.in ನೋಡಿ):",
         "fallback_simplify": "ಸರಳವಾಗಿ ಹೇಳುವುದಾದರೆ: ",
         "bullet_intro": "ಪ್ರಮುಖ ಅಂಶಗಳು:",
     },
@@ -80,71 +77,97 @@ COMMON_PHRASE_DICT: Dict[str, Dict[str, str]] = {
     "mandatory": {"ml": "നിർബന്ധിതം", "kn": "ಕಡ್ಡಾಯ"},
 }
 
-# Topic-specific natural trilingual grounded explanations for clean demo UX
+# Crisp, straight, elder-friendly trilingual answers for core topics
 TOPIC_ANSWERS: List[Dict[str, object]] = [
     {
         "keys": ["privacy", "confidential", "secret", "safe", "act", "1948", "court", "share"],
+        "en": (
+            "Yes. Under Section 15 of the Census Act, 1948, your personal and household census answers are strictly confidential. "
+            "They cannot be viewed by the public or used as evidence in ordinary court cases — only combined group statistics are published."
+        ),
         "ml": (
-            "1948-ലെ സെൻസസ് നിയമപ്രകാരം സെൻസസിനായി ശേഖരിക്കുന്ന വ്യക്തിഗത വിവരങ്ങൾ പൂർണ്ണമായും "
-            "രഹസ്യമാണ്. കോടതികൾക്ക് പോലും വ്യക്തിഗത രേഖകൾ പരിശോധിക്കാൻ കഴിയില്ല; സർക്കാർ "
-            "നയരൂപീകരണത്തിനായി മൊത്തം സ്ഥിതിവിവരക്കണക്കുകൾ (Aggregate Statistics) മാത്രമാണ് പ്രസിദ്ധീകരിക്കുന്നത്."
+            "അതെ. 1948-ലെ സെൻസസ് നിയമത്തിലെ സെക്ഷൻ 15 പ്രകാരം നിങ്ങളുടെ വ്യക്തിഗത വിവരങ്ങൾ പൂർണ്ണമായും രഹസ്യമാണ്. "
+            "കോടതികൾക്ക് പോലും വ്യക്തിഗത രേഖകൾ പരിശോധിക്കാൻ കഴിയില്ല; പൊതുവായി മൊത്തത്തിലുള്ള കണക്കുകൾ മാത്രമേ പ്രസിദ്ധീകരിക്കൂ."
         ),
         "kn": (
-            "1948 ರ ಜನಗಣತಿ ಕಾಯ್ದೆಯ ಪ್ರಕಾರ, ಜನಗಣತಿಯಲ್ಲಿ ಸಂಗ್ರಹಿಸಲಾಗುವ ವೈಯಕ್ತಿಕ ಮಾಹಿತಿಯು ಸಂಪೂರ್ಣವಾಗಿ "
-            "ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ. ನ್ಯಾಯಾಲಯಗಳಿಗೂ ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಲು ಅನುಮತಿಯಿಲ್ಲ; ಸಾರ್ವಜನಿಕ "
-            "ಯೋಜನೆಗಳಿಗಾಗಿ ಕೇವಲ ಒಟ್ಟು ಅಂಕಿಅಂಶಗಳನ್ನು (Aggregate Data) ಮಾತ್ರ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ."
+            "ಹೌದು. 1948 ರ ಜನಗಣತಿ ಕಾಯ್ದೆಯ ಸೆಕ್ಷನ್ 15 ರ ಪ್ರಕಾರ ನಿಮ್ಮ ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ಸಂಪೂರ್ಣವಾಗಿ ಗೌಪ್ಯವಾಗಿರುತ್ತದೆ. "
+            "ನ್ಯಾಯಾಲಯಗಳಿಗೂ ವೈಯಕ್ತಿಕ ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಲು ಅನುಮತಿಯಿಲ್ಲ; ಕೇವಲ ಒಟ್ಟು ಅಂಕಿಅಂಶಗಳನ್ನು ಮಾತ್ರ ಪ್ರಕಟಿಸಲಾಗುತ್ತದೆ."
         ),
     },
     {
         "keys": ["otp", "aadhaar", "scam", "fraud", "phone", "call", "money", "fee", "pay"],
+        "en": (
+            "No. Census enumerators will NEVER ask for your OTP, bank PIN, or any money. "
+            "If someone calls or messages asking for an OTP or fee for census updates, refuse immediately — it is a scam."
+        ),
         "ml": (
-            "ശ്രദ്ധിക്കുക: സെൻസസ് ഉദ്യോഗസ്ഥർ ഒരിക്കലും OTP, ബാങ്ക് വിവരങ്ങൾ, അല്ലെങ്കിൽ പണം "
-            "ആവശ്യപ്പെടുകയില്ല. ആരെങ്കിലും ഫോണിലൂടെയോ മെസേജിലൂടെയോ OTP അല്ലെങ്കിൽ ആധാർ "
-            "വിവരങ്ങൾ ചോദിച്ചാൽ ഉടൻ നിരസിക്കുകയും ഔദ്യോഗിക അധികൃതരെ അറിയിക്കുകയും ചെയ്യുക."
+            "ഇല്ല. സെൻസസ് ഉദ്യോഗസ്ഥർ ഒരിക്കലും OTP, ബാങ്ക് പിൻ നമ്പർ, അല്ലെങ്കിൽ പണം ചോദിക്കില്ല. "
+            "ആരെങ്കിലും ഫോണിലൂടെയോ മെസേജിലൂടെയോ OTP അല്ലെങ്കിൽ പണം ചോദിച്ചാൽ ഉടൻ നിരസിക്കുക — അത് തട്ടിപ്പാണ്."
         ),
         "kn": (
-            "ಎಚ್ಚರಿಕೆ: ಜನಗಣತಿ ಅಧಿಕಾರಿಗಳು ಎಂದಿಗೂ OTP, ಬ್ಯಾಂಕ್ ವಿವರಗಳು ಅಥವಾ ಹಣವನ್ನು ಕೇಳುವುದಿಲ್ಲ. "
-            "ಯಾರಾದರೂ ಫೋನ್ ಅಥವಾ ಸಂದೇಶದ ಮೂಲಕ OTP ಅಥವಾ ಆಧಾರ್ ವಿವರಗಳನ್ನು ಕೇಳಿದರೆ ದಯವಿಟ್ಟು "
-            "ಹಂಚಿಕೊಳ್ಳಬೇಡಿ."
+            "ಇಲ್ಲ. ಜನಗಣತಿ ಅಧಿಕಾರಿಗಳು ಎಂದಿಗೂ OTP, ಬ್ಯಾಂಕ್ ಪಿನ್ ಅಥವಾ ಹಣವನ್ನು ಕೇಳುವುದಿಲ್ಲ. "
+            "ಯಾರಾದರೂ ಫೋನ್ ಅಥವಾ ಸಂದೇಶದ ಮೂಲಕ OTP ಅಥವಾ ಹಣ ಕೇಳಿದರೆ ತಕ್ಷಣ ನಿರಾಕರಿಸಿ — ಅದು ವಂಚನೆ."
         ),
     },
     {
         "keys": ["enumerator", "verify", "id card", "identity", "official", "badge", "visit"],
+        "en": (
+            "Ask politely to see their official appointment ID card issued by the district or taluk administration. "
+            "If you are ever unsure, you can confirm their visit with your local taluk/village office before answering."
+        ),
         "ml": (
-            "വീട് സന്ദർശിക്കുന്ന സെൻസസ് എന്യൂമറേറ്റർമാരുടെ ഔദ്യോഗിക തിരിച്ചറിയൽ കാർഡും "
-            "നിയമന ഉത്തരവും നിങ്ങൾക്ക് പരിശോധിക്കാം. സംശയമുണ്ടെങ്കിൽ കാസർകോട് ജില്ലാ/താലൂക്ക് "
-            "ഓഫീസ് അല്ലെങ്കിൽ ഔദ്യോഗിക സെൻസസ് പോർട്ടൽ വഴി സ്ഥിരീകരിക്കുക."
+            "വീട്ടിൽ വരുന്ന സെൻസസ് ഉദ്യോഗസ്ഥനോട് ജില്ലാ/താലൂക്ക് അധികൃതർ നൽകിയ ഔദ്യോഗിക തിരിച്ചറിയൽ കാർഡ് കാണിക്കാൻ ആവശ്യപ്പെടാം. "
+            "സംശയമുണ്ടെങ്കിൽ അടുത്തുള്ള വില്ലേജ്/താലൂക്ക് ഓഫീസിൽ വിളിച്ചു ഉറപ്പുവരുത്തുക."
         ),
         "kn": (
-            "ಮನೆಗೆ ಭೇಟಿ ನೀಡುವ ಜನಗಣತಿ ಗಣತಿದಾರರ ಅಧಿಕೃತ ಗುರುತಿನ ಚೀಟಿ ಮತ್ತು ನೇಮಕಾತಿ ಪತ್ರವನ್ನು "
-            "ಪರಿಶೀಲಿಸುವ ಹಕ್ಕು ನಿಮಗಿದೆ. ಸಂದೇಹವಿದ್ದರೆ ಸ್ಥಳೀಯ ತಾಲೂಕು/ಜಿಲ್ಲಾ ಕಚೇರಿ ಅಥವಾ ಅಧಿಕೃತ "
-            "ಜನಗಣತಿ ಪೋರ್ಟಲ್ ಮೂಲಕ ದೃಢೀಕರಿಸಿ."
+            "ಮನೆಗೆ ಬರುವ ಗಣತಿದಾರರ ಬಳಿ ಜಿಲ್ಲಾ/ತಾಲೂಕು ಅಧಿಕಾರಿಗಳು ನೀಡಿದ ಅಧಿಕೃತ ಗುರುತಿನ ಚೀಟಿಯನ್ನು ತೋರಿಸಲು ಕೇಳಿ. "
+            "ಸಂದೇಹವಿದ್ದರೆ ಸ್ಥಳೀಯ ತಾಲೂಕು ಅಥವಾ ಗ್ರಾಮ ಕಚೇರಿಯಲ್ಲಿ ದೃಢೀಕರಿಸಿ."
+        ),
+    },
+    {
+        "keys": ["self-enumeration", "se id", "2027", "houselisting", "hlo", "digital", "33"],
+        "en": (
+            "Census 2027 is planned in two digital phases: Phase I (Houselisting & Housing Census, covering 33 items on housing, amenities, and assets) "
+            "and Phase II (Population Enumeration). Citizens can also fill forms online via the Self-Enumeration portal (se.census.gov.in) when notified, "
+            "which gives an 11-digit SE ID to share with the visiting enumerator."
+        ),
+        "ml": (
+            "2027 സെൻസസ് രണ്ട് ഡിജിറ്റൽ ഘട്ടങ്ങളായാണ് നടത്തുന്നത്: ഘട്ടം 1 (വീടുകളുടെയും സൗകര്യങ്ങളുടെയും 33 ചോദ്യങ്ങളുള്ള ഹൗസ്‌ലിസ്റ്റിംഗ്), "
+            "ഘട്ടം 2 (ജനസംഖ്യാ കണക്കെടുപ്പ്). ഔദ്യോഗികമായി അറിയിക്കുമ്പോൾ പൗരന്മാർക്ക് se.census.gov.in വഴി സ്വയം വിവരങ്ങൾ നൽകാം."
+        ),
+        "kn": (
+            "2027 ರ ಜನಗಣತಿಯು ಎರಡು ಡಿಜಿಟಲ್ ಹಂತಗಳಲ್ಲಿ ನಡೆಯಲಿದೆ: ಹಂತ 1 (ಮನೆ ಮತ್ತು ಸೌಲಭ್ಯಗಳ 33 ಪ್ರಶ್ನೆಗಳ ಹೌಸ್‌ಲಿಸ್ಟಿಂಗ್) ಮತ್ತು ಹಂತ 2 (ಜನಸಂಖ್ಯಾ ಗಣತಿ). "
+            "ಅಧಿಕೃತವಾಗಿ ಪ್ರಕಟಿಸಿದಾಗ ನಾಗರಿಕರು se.census.gov.in ಮೂಲಕ ಸ್ವಯಂ-ಗಣತಿ ಮಾಡಬಹುದು."
         ),
     },
     {
         "keys": ["kasaragod", "pilot", "kerala", "language", "malayalam", "kannada", "multilingual"],
+        "en": (
+            "Kasaragod, Kerala was chosen as the pilot region because people there speak Malayalam, Kannada, and English across communities. "
+            "Census Mitra AI is an independent awareness demo built to make census information easy to understand in all three languages."
+        ),
         "ml": (
-            "കേരളത്തിലെ കാസർകോട് ജില്ല ബഹുഭാഷാ സമൂഹം (മലയാളം, കന്നഡ, ഇംഗ്ലീഷ്) ആയതിനാലാണ് "
-            "സെൻസസ് മിത്ര AI-യുടെ പൈലറ്റ് മേഖലയായി തിരഞ്ഞെടുത്തിരിക്കുന്നത്. ഇത് ഒരു സ്വതന്ത്ര "
-            "ബോധവൽക്കരണ പ്രോട്ടോടൈപ്പാണ്."
+            "മലയാളം, കന്നഡ, ഇംഗ്ലീഷ് ഭാഷകൾ സംസാരിക്കുന്ന ബഹുഭാഷാ ജില്ലയായതിനാലാണ് കാസർകോടിനെ പൈലറ്റായി തിരഞ്ഞെടുത്തത്. "
+            "മൂന്ന് ഭാഷകളിലും സെൻസസ് വിവരങ്ങൾ ലളിതമായി നൽകുന്ന ഒരു സ്വതന്ത്ര ബോധവൽക്കരണ ഡെമോയാണിത്."
         ),
         "kn": (
-            "ಕೇರಳದ ಕಾಸರಗೋಡು ಜಿಲ್ಲೆಯು ಬಹುಭಾಷಾ ಸಮುದಾಯವನ್ನು (ಮಲಯಾಳಂ, ಕನ್ನಡ, ಇಂಗ್ಲಿಷ್) "
-            "ಹೊಂದಿರುವುದರಿಂದ ಸೆನ್ಸಸ್ ಮಿತ್ರ AI ನ ಪೈಲಟ್ ಪ್ರದೇಶವಾಗಿ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. ಇದು "
-            "ಸ್ವತಂತ್ರ ಜಾಗೃತಿ ಪ್ರೋಟೋಟೈಪ್ ಆಗಿದೆ."
+            "ಕಾಸರಗೋಡು ಜಿಲ್ಲೆಯಲ್ಲಿ ಮಲಯಾಳಂ, ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ಭಾಷೆಗಳನ್ನು ಮಾತನಾಡುವ ಜನರಿರುವುದರಿಂದ ಇದನ್ನು ಪೈಲಟ್ ಪ್ರದೇಶವಾಗಿ ಆಯ್ಕೆ ಮಾಡಲಾಗಿದೆ. "
+            "ಇದು ಮೂರು ಭಾಷೆಗಳಲ್ಲಿ ಮಾಹಿತಿ ನೀಡುವ ಸ್ವತಂತ್ರ ಜಾಗೃತಿ ಡೆಮೊ ಆಗಿದೆ."
         ),
     },
     {
         "keys": ["tax", "income", "welfare", "ration", "benefit", "scheme"],
+        "en": (
+            "No. Your census answers are never used for income tax checks or cancelling ration cards or welfare schemes. "
+            "Combined census statistics are only used to plan schools, hospitals, water supply, roads, and public services."
+        ),
         "ml": (
-            "സെൻസസ് വിവരങ്ങൾ നികുതി പിരിക്കാനോ റേഷൻ കാർഡ് റദ്ദാക്കാനോ ഉപയോഗിക്കില്ല. "
-            "വിദ്യാഭ്യാസം, ആരോഗ്യം, റോഡ്, പാർപ്പിടം തുടങ്ങിയ പൊതുവികസന പദ്ധതികൾ ആസൂത്രണം "
-            "ചെയ്യാനാണ് മൊത്തത്തിലുള്ള ജനസംഖ്യാ കണക്കുകൾ ഉപയോഗിക്കുന്നത്."
+            "ഇല്ല. സെൻസസ് വിവരങ്ങൾ നികുതി പിരിക്കാനോ റേഷൻ കാർഡോ ക്ഷേമ ആനുകൂല്യങ്ങളോ റദ്ദാക്കാനോ ഉപയോഗിക്കില്ല. "
+            "സ്കൂളുകൾ, ആശുപത്രികൾ, കുടിവെള്ളം, റോഡുകൾ എന്നിവ ആസൂത്രണം ചെയ്യാനാണ് മൊത്തത്തിലുള്ള കണക്കുകൾ ഉപയോഗിക്കുന്നത്."
         ),
         "kn": (
-            "ಜನಗಣತಿ ಮಾಹಿತಿಯನ್ನು ತೆರಿಗೆ ವಸೂಲಿ ಮಾಡಲು ಅಥವಾ ರೇಷನ್ ಕಾರ್ಡ್ ರದ್ದುಪಡಿಸಲು ಬಳಸುವುದಿಲ್ಲ. "
-            "ಶಿಕ್ಷಣ, ಆರೋಗ್ಯ, ರಸ್ತೆ ಮತ್ತು ವಸತಿಯಂತಹ ಸಾರ್ವಜನಿಕ ಯೋಜನೆಗಳನ್ನು ರೂಪಿಸಲು ಒಟ್ಟು "
-            "ಅಂಕಿಅಂಶಗಳನ್ನು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ."
+            "ಇಲ್ಲ. ಜನಗಣತಿ ಮಾಹಿತಿಯನ್ನು ತೆರಿಗೆ ತನಿಖೆಗೆ ಅಥವಾ ರೇಷನ್ ಕಾರ್ಡ್ ರದ್ದುಪಡಿಸಲು ಬಳಸುವುದಿಲ್ಲ. "
+            "ಶಾಲೆಗಳು, ಆಸ್ಪತ್ರೆಗಳು, ಕುಡಿಯುವ ನೀರು ಮತ್ತು ರಸ್ತೆಗಳ ಯೋಜನೆಗೆ ಮಾತ್ರ ಒಟ್ಟು ಅಂಕಿಅಂಶಗಳನ್ನು ಬಳಸಲಾಗುತ್ತದೆ."
         ),
     },
 ]
@@ -167,20 +190,31 @@ class LLMProvider(Protocol):
 
 
 class DemoLLMProvider:
-    """Transparent, zero-credential grounded demo provider. Never fabricates facts."""
+    """Transparent, zero-credential grounded demo provider. Gives straight, clean answers."""
 
     name = "demo-grounded-v1"
     mode = "demo"
 
     def _match_topic_translation(self, text: str, language: str) -> str | None:
-        if language == "en":
-            return None
         lowered = text.lower()
         for entry in TOPIC_ANSWERS:
             keys = entry["keys"]
             if any(k in lowered for k in keys):  # type: ignore[union-attr]
-                return str(entry.get(language, ""))
+                val = entry.get(language)
+                if val:
+                    return str(val)
         return None
+
+    def _clean_complete_sentences(self, text: str, max_sentences: int = 3) -> str:
+        cleaned = re.sub(r"\s+", " ", text).strip()
+        sentences = re.split(r"(?<=[.!?])\s+", cleaned)
+        # Drop leading partial fragment if chunk started mid-sentence
+        if sentences and sentences[0] and sentences[0][0].islower():
+            sentences = sentences[1:]
+        picked = [s.strip() for s in sentences if len(s.strip()) > 12][:max_sentences]
+        if picked:
+            return " ".join(picked)
+        return cleaned[:280].rsplit(" ", 1)[0] + ("..." if len(cleaned) > 280 else "")
 
     def generate_grounded_answer(
         self, question: str, language: str, citations: List[Citation], sufficient: bool
@@ -188,31 +222,21 @@ class DemoLLMProvider:
         if not sufficient or not citations:
             return INSUFFICIENT_MESSAGES.get(language, INSUFFICIENT_MESSAGES["en"])
 
-        meta = MULTILINGUAL_SUMMARIES.get(language, MULTILINGUAL_SUMMARIES["en"])
         top = citations[0]
+        # Prefer crisp, straight topic answer when matched
+        direct = self._match_topic_translation(f"{question} {top.title} {top.excerpt}", language)
+        if direct:
+            return direct
 
         if language in ("ml", "kn"):
-            localized = self._match_topic_translation(f"{question} {top.title} {top.excerpt}", language)
-            source_line = (
-                f"\n\n📌 {top.title} ({top.source_org}, v{top.version})"
-                + (f"\n🔗 {top.source_url}" if top.source_url else "")
+            note = (
+                "കുറിപ്പ്: കൂടുതൽ വിശദാംശങ്ങൾക്ക് താഴെയുള്ള ഉറവിടം കാണുക (ലൈവ് വിവർത്തനത്തിന് Gemini API കീ ചേർക്കുക)."
+                if language == "ml"
+                else "ಸೂಚನೆ: ಹೆಚ್ಚಿನ ವಿವರಗಳಿಗೆ ಕೆಳಗಿನ ಮೂಲವನ್ನು ನೋಡಿ (ಲೈವ್ ಅನುವಾದಕ್ಕಾಗಿ Gemini API ಕೀ ಸೇರಿಸಿ)."
             )
-            if localized:
-                return f"{meta['prefix']}\n\n{localized}{source_line}"
-            return (
-                f"{meta['prefix']}\n\n"
-                f"{top.excerpt}{source_line}\n\n"
-                f"({ 'ഡെമോ വിവർത്തന കുറിപ്പ്: കൂടുതൽ ഔദ്യോഗിക വിശദാംശങ്ങൾ ഇംഗ്ലീഷ് ഉറവിടത്തിൽ ഉണ്ട്.' if language == 'ml' else 'ಡೆಮೊ ಅನುವಾದ ಸೂಚನೆ: ಹೆಚ್ಚಿನ ಅಧಿಕೃತ ವಿವರಗಳು ಮೂಲ ಇಂಗ್ಲಿಷ್ ದಾಖಲೆಯಲ್ಲಿವೆ.' })"
-            )
+            return f"{self._clean_complete_sentences(top.excerpt)}\n\n{note}"
 
-        # Grounded English synthesis directly from top approved excerpts
-        lines = [meta["prefix"], ""]
-        for idx, c in enumerate(citations[:2], start=1):
-            clean_excerpt = c.excerpt.replace("\n", " ").strip()
-            lines.append(f"{idx}. {clean_excerpt} [{c.title} v{c.version}]")
-        lines.append("")
-        lines.append("Note: Always cross-check current schedules and official circulars on censusindia.gov.in.")
-        return "\n".join(lines)
+        return self._clean_complete_sentences(top.excerpt, max_sentences=3)
 
     def simplify_text(self, text: str, target_language: str, level: str) -> tuple[str, List[str]]:
         sentences = [
@@ -223,7 +247,6 @@ class DemoLLMProvider:
         if not sentences:
             sentences = [text.strip()]
 
-        # Replace common legal/bureaucratic phrases with plain language
         replacements = [
             ("pursuant to", "under"),
             ("hereinabove", "above"),
@@ -263,18 +286,11 @@ class DemoLLMProvider:
 
         key_points = [s.rstrip(".") for s in plain_sentences[:4]]
 
-        if target_language == "ml":
-            localized = self._match_topic_translation(text, "ml")
+        if target_language in ("ml", "kn"):
+            localized = self._match_topic_translation(text, target_language)
             if localized:
                 return localized, [localized]
-            prefix = MULTILINGUAL_SUMMARIES["ml"]["fallback_simplify"]
-            return f"{prefix}{' '.join(plain_sentences[:2])}", key_points
-
-        if target_language == "kn":
-            localized = self._match_topic_translation(text, "kn")
-            if localized:
-                return localized, [localized]
-            prefix = MULTILINGUAL_SUMMARIES["kn"]["fallback_simplify"]
+            prefix = MULTILINGUAL_SUMMARIES[target_language]["fallback_simplify"]
             return f"{prefix}{' '.join(plain_sentences[:2])}", key_points
 
         if level == "bullets":
@@ -289,8 +305,6 @@ class DemoLLMProvider:
             topic_hit = self._match_topic_translation(text, target_language)
             if topic_hit:
                 return topic_hit
-            # Word-by-word glossary replacement + helpful summary in Demo mode
-            import re
             translated_body = text
             glossary_hits = []
             for en_word, translations in sorted(COMMON_PHRASE_DICT.items(), key=lambda x: len(x[0]), reverse=True):
@@ -310,7 +324,6 @@ class DemoLLMProvider:
             )
             return f"{header}\n\n{translated_body}{glossary_block}"
 
-        # Indic -> English demo mode hint
         detected_terms = []
         for en_word, translations in COMMON_PHRASE_DICT.items():
             for lang in ("ml", "kn"):
@@ -319,12 +332,12 @@ class DemoLLMProvider:
                 if root and len(root) >= 3 and root in text:
                     detected_terms.append(f"{root} → {en_word}")
         if detected_terms:
-            return f"DEMO Translation (connect Gemini/OpenAI API for full neural translation):\nOriginal: {text}\nRecognized terms: {', '.join(detected_terms)}"
-        return f"DEMO Translation (connect live LLM/translation API for full output): {text}"
+            return f"DEMO Translation:\nOriginal: {text}\nRecognized terms: {', '.join(detected_terms)}"
+        return f"DEMO Translation (add GEMINI_API_KEY for full neural translation): {text}"
 
 
 class OpenAIProvider(DemoLLMProvider):
-    """Live OpenAI-compatible provider. Falls back cleanly to DemoLLMProvider if key is missing."""
+    """Live OpenAI-compatible provider."""
 
     name = "openai"
     mode = "live"
@@ -336,7 +349,7 @@ class OpenAIProvider(DemoLLMProvider):
                 {"role": "system", "content": system},
                 {"role": "user", "content": user},
             ],
-            "temperature": 0.1,
+            "temperature": 0.15,
         }
         req = urllib.request.Request(
             "https://api.openai.com/v1/chat/completions",
@@ -347,54 +360,106 @@ class OpenAIProvider(DemoLLMProvider):
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return str(data["choices"][0]["message"]["content"]).strip()
 
     def generate_grounded_answer(
         self, question: str, language: str, citations: List[Citation], sufficient: bool
     ) -> str:
-        if not sufficient or not citations:
-            return INSUFFICIENT_MESSAGES.get(language, INSUFFICIENT_MESSAGES["en"])
-        context = "\n\n".join(f"[{c.title} v{c.version}] {c.excerpt}" for c in citations)
         lang_label = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(language, "English")
+        context = "\n\n".join(f"[{c.title}] {c.excerpt}" for c in citations) if citations else "No local excerpt matched."
         system = (
-            "You are Census Mitra AI, an independent civic awareness assistant. "
-            f"Answer strictly in {lang_label} using ONLY the provided approved context. "
-            "Never invent official dates, statistics, or announcements. Cite document titles."
+            "You are Census Mitra AI, a friendly, elder-friendly civic awareness assistant for India (pilot: Kasaragod, Kerala). "
+            f"Give a direct, straight, clear answer in simple {lang_label} (2-5 sentences unless a list is needed). "
+            "Use the provided RAG context first when relevant, and use your general knowledge of the Census of India, Census Act 1948, "
+            "and Census 2027 digital framework to answer ANY census-related question. "
+            "Never invent unannounced official dates; advise checking censusindia.gov.in for live official schedules. "
+            "If the question is completely unrelated to census or civic awareness, politely say you only answer census questions."
         )
-        return self._call_chat(system, f"Context:\n{context}\n\nQuestion: {question}")
+        try:
+            return self._call_chat(system, f"RAG Context:\n{context}\n\nUser Question: {question}")
+        except Exception as exc:
+            logger.warning("OpenAI call failed, falling back to demo: %s", exc)
+            return super().generate_grounded_answer(question, language, citations, sufficient)
 
 
 class GeminiProvider(DemoLLMProvider):
-    """Live Google Gemini provider adapter. Activated when LLM_PROVIDER=gemini and GEMINI_API_KEY is set."""
+    """Live Google Gemini provider. Answers all census questions directly using RAG context + Gemini."""
 
     name = "gemini"
     mode = "live"
 
-    def generate_grounded_answer(
-        self, question: str, language: str, citations: List[Citation], sufficient: bool
-    ) -> str:
-        if not sufficient or not citations:
-            return INSUFFICIENT_MESSAGES.get(language, INSUFFICIENT_MESSAGES["en"])
-        model = settings.llm_model if settings.llm_model != "demo-grounded-v1" else "gemini-2.0-flash"
+    def _call_gemini(self, prompt: str) -> str:
+        model = settings.llm_model if settings.llm_model != "demo-grounded-v1" else "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.gemini_api_key}"
-        context = "\n\n".join(f"[{c.title} v{c.version}] {c.excerpt}" for c in citations)
-        lang_label = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(language, "English")
-        prompt = (
-            f"You are Census Mitra AI. Answer strictly in {lang_label} using ONLY the context below. "
-            f"Never invent official dates or facts. Cite titles.\n\nContext:\n{context}\n\nQuestion: {question}"
-        )
-        payload = {"contents": [{"parts": [{"text": prompt}]}]}
+        payload = {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"temperature": 0.2, "maxOutputTokens": 650},
+        }
         req = urllib.request.Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=20) as resp:
+        with urllib.request.urlopen(req, timeout=25) as resp:
             data = json.loads(resp.read().decode("utf-8"))
             return str(data["candidates"][0]["content"]["parts"][0]["text"]).strip()
+
+    def generate_grounded_answer(
+        self, question: str, language: str, citations: List[Citation], sufficient: bool
+    ) -> str:
+        lang_label = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(language, "English")
+        context = "\n\n".join(f"[{c.title}] {c.excerpt}" for c in citations) if citations else "No local document matched."
+        prompt = (
+            f"You are Census Mitra AI, a helpful, elder-friendly civic awareness assistant for India (pilot: Kasaragod, Kerala).\n"
+            f"Respond in clear, simple, direct {lang_label}. Give a straight answer right away without robotic disclaimers or boilerplate.\n"
+            "Use the RAG Context below if relevant, AND use your knowledge of the Census of India, Census Act 1948, and Census 2027 "
+            "Houselisting/Population Enumeration to answer any census-related question.\n"
+            "Never invent unannounced official future dates; if unsure of a live date, advise checking censusindia.gov.in.\n"
+            "If the question is completely unrelated to census or civic awareness, politely explain that you only assist with census topics.\n\n"
+            f"RAG Context:\n{context}\n\nQuestion: {question}"
+        )
+        try:
+            return self._call_gemini(prompt)
+        except Exception as exc:
+            logger.warning("Gemini API call failed, falling back to demo: %s", exc)
+            return super().generate_grounded_answer(question, language, citations, sufficient)
+
+    def simplify_text(self, text: str, target_language: str, level: str) -> tuple[str, List[str]]:
+        lang_label = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(target_language, "English")
+        style = {
+            "simple": "short, everyday sentences easy for elders to read",
+            "very_simple": "very short, ultra-simple sentences (under 15 words each)",
+            "bullets": "3 to 5 clear bullet points",
+        }.get(level, "plain language")
+        prompt = (
+            f"Rewrite the following civic/census text into {style} in {lang_label}. "
+            "Return only the simplified text.\n\nText:\n" + text
+        )
+        try:
+            out = self._call_gemini(prompt)
+            points = [line.lstrip("•-* ").strip() for line in out.splitlines() if line.strip()][:4]
+            return out, points or [out]
+        except Exception as exc:
+            logger.warning("Gemini simplify failed, falling back: %s", exc)
+            return super().simplify_text(text, target_language, level)
+
+    def translate_text(self, text: str, source_language: str, target_language: str) -> str:
+        if source_language == target_language:
+            return text
+        src = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(source_language, "English")
+        tgt = {"en": "English", "ml": "Malayalam", "kn": "Kannada"}.get(target_language, "Malayalam")
+        prompt = (
+            f"Translate the following text accurately and naturally from {src} into {tgt}. "
+            "Keep it clear and easy for citizens to understand. Return only the translation.\n\n" + text
+        )
+        try:
+            return self._call_gemini(prompt)
+        except Exception as exc:
+            logger.warning("Gemini translate failed, falling back: %s", exc)
+            return super().translate_text(text, source_language, target_language)
 
 
 def get_llm_provider() -> LLMProvider:
@@ -402,4 +467,8 @@ def get_llm_provider() -> LLMProvider:
         return OpenAIProvider()
     if settings.llm_provider == "gemini" and settings.gemini_api_key:
         return GeminiProvider()
+    if settings.gemini_api_key:
+        return GeminiProvider()
+    if settings.openai_api_key:
+        return OpenAIProvider()
     return DemoLLMProvider()

@@ -79,11 +79,12 @@ class Settings(BaseSettings):
             return bool(self.gemini_api_key)
         if self.llm_provider == "ollama":
             return bool(self.ollama_base_url)
-        return False
+        # Auto-enable live mode if user provided a Gemini or OpenAI key
+        return bool(self.gemini_api_key or self.openai_api_key)
 
     @property
     def effective_llm_mode(self) -> str:
-        return "live" if self.is_live_llm_configured and self.llm_provider != "demo" else "demo"
+        return "live" if self.is_live_llm_configured else "demo"
 
 
 @lru_cache

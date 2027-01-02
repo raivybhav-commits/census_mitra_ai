@@ -96,13 +96,12 @@ export function MythBusterPage() {
         icon={<ShieldAlert className="h-3.5 w-3.5" />}
       />
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-10">
+      <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 space-y-8">
         {/* Claim Verification Form */}
-        <div className="cm-card p-6 sm:p-8">
-          <h2 className="text-xl font-bold text-[#142B4A]">Verify a forwarded claim or rumor</h2>
+        <div className="cm-card p-5 sm:p-8 border-t-4 border-t-[#8067E8]">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-[#142B4A]">Check any claim or forward</h2>
           <p className="cm-muted mt-1 text-sm text-[#5A7391]">
-            We never invent facts. Claims are cautiously checked against approved documents into four
-            clear verdicts: Supported, Contradicted, Misleading / Context Missing, or Unverified.
+            Paste a message below to see if it is True, False, Misleading, or Unverified.
           </p>
 
           <form

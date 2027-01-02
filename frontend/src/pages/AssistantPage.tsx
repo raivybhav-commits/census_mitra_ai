@@ -113,15 +113,11 @@ export function AssistantPage() {
         icon={<Bot className="h-3.5 w-3.5" />}
       />
 
-      <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        {/* Safety Notice Pill */}
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#FFC857]/50 bg-[#FFC857]/12 p-4 text-xs sm:text-sm text-[#5C4100]">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-[#B37C00] mt-0.5" />
-          <div>
-            <strong>Privacy Guardrail Active:</strong> Never type Aadhaar numbers, OTPs, bank details, or
-            household survey answers. Answers come strictly from approved reference documents — if evidence
-            is insufficient, the assistant explicitly says so instead of guessing.
-          </div>
+      <div className="mx-auto max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+        {/* Short Friendly Safety Pill */}
+        <div className="mb-5 flex items-center gap-2.5 rounded-2xl bg-[#FFF6DC] border border-[#FFC857] px-4 py-3 text-xs sm:text-sm font-bold text-[#6E4D00]">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-[#B37C00]" />
+          <span>Safe &amp; Private — Please do not enter Aadhaar or OTPs.</span>
         </div>
 
         {/* Chat Container */}
@@ -138,13 +134,13 @@ export function AssistantPage() {
                 <p className="cm-muted mt-1 text-sm text-[#5A7391]">
                   Try one of these verified sample prompts in your selected language:
                 </p>
-                <div className="mt-5 grid gap-2.5 sm:grid-cols-2 max-w-2xl mx-auto">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 max-w-2xl mx-auto">
                   {SAMPLE_PROMPTS[language].map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       onClick={() => sendQuestion(prompt)}
-                      className="rounded-xl border border-[#D7E6F7] bg-[#F6FAFF] p-3.5 text-left text-xs font-semibold text-[#142B4A] hover:border-[#2878E5] hover:bg-[#EBF3FC] transition-all"
+                      className="rounded-2xl border-2 border-[#CFE0F5] bg-[#EAF3FF] p-4 text-left text-sm sm:text-base font-bold text-[#142B4A] hover:border-[#2878E5] hover:bg-[#DCEBFF] transition-all"
                     >
                       {prompt}
                     </button>

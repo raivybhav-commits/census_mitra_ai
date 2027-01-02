@@ -116,9 +116,9 @@ export function VoiceAssistantPage() {
       />
 
       <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
-        <div className="cm-card p-6 sm:p-8 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#FFC857]/20 px-3 py-1 text-xs font-bold text-[#7A5200]">
-            DEMO Speech Adapter • Uses Browser Web Speech API + Backend Grounded VoiceAgent
+        <div className="cm-card p-6 sm:p-8 text-center border-t-4 border-t-[#18B6A4]">
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#E6F8F6] px-4 py-1.5 text-xs sm:text-sm font-bold text-[#0F7B6E]">
+            Tap the green circle to speak, or tap a sample below
           </div>
 
           <div className="mt-6 flex justify-center">

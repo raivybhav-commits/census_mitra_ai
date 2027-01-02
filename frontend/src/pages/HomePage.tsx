@@ -1,9 +1,7 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
   Accessibility,
-  ArrowRight,
   BellRing,
   BookOpen,
   Languages,
@@ -19,246 +17,169 @@ export function HomePage() {
 
   const copy = {
     en: {
-      badge: "Kasaragod Pilot • Independent Demo",
-      title: "Your Simple Census Companion",
-      sub: "Ask questions, verify rumors, and learn in Malayalam, English, or Kannada.",
-      askBtn: "Ask AI Assistant",
-      voiceBtn: "Voice Mode",
-      sectionTitle: "What would you like to do?",
-      cards: [
-        {
-          to: "/assistant",
-          title: t.modules.items.assistant.title,
-          hint: "Get clear, source-backed answers",
-          icon: MessageSquareText,
-          iconBg: "bg-[#EBF3FC] text-[#2878E5]",
-        },
-        {
-          to: "/voice",
-          title: t.modules.items.voice.title,
-          hint: "Speak or listen in your language",
-          icon: Mic,
-          iconBg: "bg-[#E6F8F6] text-[#18B6A4]",
-        },
-        {
-          to: "/myth-buster",
-          title: t.modules.items.mythBuster.title,
-          hint: "Check forwarded claims safely",
-          icon: ShieldAlert,
-          iconBg: "bg-[#F0ECFD] text-[#8067E8]",
-        },
-        {
-          to: "/learning-hub",
-          title: t.modules.items.learningHub.title,
-          hint: "Simple flashcards & quick quizzes",
-          icon: BookOpen,
-          iconBg: "bg-[#FFF6DC] text-[#B37C00]",
-        },
-      ],
-      moreLabel: "More tools:",
+      greeting: "Hello! How can we help?",
+      sub: "Tap any colorful box below",
+      askTitle: "Ask a Question",
+      voiceTitle: "Speak by Voice",
+      mythTitle: "Check a Rumor",
+      learnTitle: "Learn & Quiz",
+      updatesTitle: "Updates",
+      translateTitle: "Translate",
+      easyReadTitle: "Text Size",
     },
     ml: {
-      badge: "കാസർകോട് പൈലറ്റ് • സ്വതന്ത്ര ഡെമോ",
-      title: "നിങ്ങളുടെ ലളിതമായ സെൻസസ് സഹായി",
-      sub: "മലയാളം, ഇംഗ്ലീഷ്, കന്നഡ ഭാഷകളിൽ ചോദ്യങ്ങൾ ചോദിക്കാം, സന്ദേശങ്ങൾ പരിശോധിക്കാം.",
-      askBtn: "AI അസിസ്റ്റന്റ്",
-      voiceBtn: "വോയ്‌സ് മോഡ്",
-      sectionTitle: "നിങ്ങൾക്ക് എന്താണ് വേണ്ടത്?",
-      cards: [
-        {
-          to: "/assistant",
-          title: t.modules.items.assistant.title,
-          hint: "വ്യക്തമായ ഉത്തരങ്ങൾ നേടാം",
-          icon: MessageSquareText,
-          iconBg: "bg-[#EBF3FC] text-[#2878E5]",
-        },
-        {
-          to: "/voice",
-          title: t.modules.items.voice.title,
-          hint: "സംസാരിക്കാം, കേൾക്കാം",
-          icon: Mic,
-          iconBg: "bg-[#E6F8F6] text-[#18B6A4]",
-        },
-        {
-          to: "/myth-buster",
-          title: t.modules.items.mythBuster.title,
-          hint: "വ്യാജ സന്ദേശങ്ങൾ പരിശോധിക്കാം",
-          icon: ShieldAlert,
-          iconBg: "bg-[#F0ECFD] text-[#8067E8]",
-        },
-        {
-          to: "/learning-hub",
-          title: t.modules.items.learningHub.title,
-          hint: "ലളിതമായ കാർഡുകളും ക്വിസും",
-          icon: BookOpen,
-          iconBg: "bg-[#FFF6DC] text-[#B37C00]",
-        },
-      ],
-      moreLabel: "കൂടുതൽ:",
+      greeting: "നമസ്കാരം! എന്ത് സഹായമാണ് വേണ്ടത്?",
+      sub: "താഴെയുള്ള ബോക്സിൽ തൊടുക",
+      askTitle: "ചോദ്യം ചോദിക്കാം",
+      voiceTitle: "സംസാരിക്കാം",
+      mythTitle: "സത്യാവസ്ഥ അറിയാം",
+      learnTitle: "പഠിക്കാം & ക്വിസ്",
+      updatesTitle: "അറിയിപ്പുകൾ",
+      translateTitle: "വിവർത്തനം",
+      easyReadTitle: "വലിയ അക്ഷരം",
     },
     kn: {
-      badge: "ಕಾಸರಗೋಡು ಪೈಲಟ್ • ಸ್ವತಂತ್ರ ಡೆಮೊ",
-      title: "ನಿಮ್ಮ ಸರಳ ಜನಗಣತಿ ಸಂಗಾತಿ",
-      sub: "ಮಲಯಾಳಂ, ಇಂಗ್ಲಿಷ್ ಅಥವಾ ಕನ್ನಡದಲ್ಲಿ ಪ್ರಶ್ನೆ ಕೇಳಿ, ಮಾಹಿತಿ ಪರಿಶೀಲಿಸಿ.",
-      askBtn: "AI ಸಹಾಯಕ",
-      voiceBtn: "ಧ್ವನಿ ಮೋಡ್",
-      sectionTitle: "ನೀವು ಏನು ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
-      cards: [
-        {
-          to: "/assistant",
-          title: t.modules.items.assistant.title,
-          hint: "ಸ್ಪಷ್ಟ ಮತ್ತು ಆಧಾರಿತ ಉತ್ತರಗಳು",
-          icon: MessageSquareText,
-          iconBg: "bg-[#EBF3FC] text-[#2878E5]",
-        },
-        {
-          to: "/voice",
-          title: t.modules.items.voice.title,
-          hint: "ನಿಮ್ಮ ಭಾಷೆಯಲ್ಲಿ ಮಾತನಾಡಿ & ಕೇಳಿ",
-          icon: Mic,
-          iconBg: "bg-[#E6F8F6] text-[#18B6A4]",
-        },
-        {
-          to: "/myth-buster",
-          title: t.modules.items.mythBuster.title,
-          hint: "ಸಂದೇಶಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಪರಿಶೀಲಿಸಿ",
-          icon: ShieldAlert,
-          iconBg: "bg-[#F0ECFD] text-[#8067E8]",
-        },
-        {
-          to: "/learning-hub",
-          title: t.modules.items.learningHub.title,
-          hint: "ಸರಳ ಕಾರ್ಡ್‌ಗಳು ಮತ್ತು ರಸಪ್ರಶ್ನೆ",
-          icon: BookOpen,
-          iconBg: "bg-[#FFF6DC] text-[#B37C00]",
-        },
-      ],
-      moreLabel: "ಇನ್ನಷ್ಟು:",
+      greeting: "ನಮಸ್ಕಾರ! ನಿಮಗೆ ಏನು ಸಹಾಯ ಬೇಕು?",
+      sub: "ಕೆಳಗಿನ ಬಣ್ಣದ ಬಾಕ್ಸ್ ಒತ್ತಿರಿ",
+      askTitle: "ಪ್ರಶ್ನೆ ಕೇಳಿ",
+      voiceTitle: "ಮಾತನಾಡಿ ಕೇಳಿ",
+      mythTitle: "ವದಂತಿ ಪರಿಶೀಲಿಸಿ",
+      learnTitle: "ಕಲಿಯಿರಿ & ಕ್ವಿಜ್",
+      updatesTitle: "ಮಾಹಿತಿಗಳು",
+      translateTitle: "ಅನುವಾದಿಸಿ",
+      easyReadTitle: "ದೊಡ್ಡ ಅಕ್ಷರ",
     },
   }[language];
 
+  const mainTiles = [
+    {
+      to: "/assistant",
+      title: copy.askTitle,
+      icon: MessageSquareText,
+      bg: "bg-gradient-to-br from-[#2878E5] to-[#1A5FC2] text-white",
+      iconWrap: "bg-white/25 text-white",
+    },
+    {
+      to: "/voice",
+      title: copy.voiceTitle,
+      icon: Mic,
+      bg: "bg-gradient-to-br from-[#18B6A4] to-[#0E8F81] text-white",
+      iconWrap: "bg-white/25 text-white",
+    },
+    {
+      to: "/myth-buster",
+      title: copy.mythTitle,
+      icon: ShieldAlert,
+      bg: "bg-gradient-to-br from-[#8067E8] to-[#5D44C7] text-white",
+      iconWrap: "bg-white/25 text-white",
+    },
+    {
+      to: "/learning-hub",
+      title: copy.learnTitle,
+      icon: BookOpen,
+      bg: "bg-gradient-to-br from-[#FFC857] to-[#F3AE29] text-[#142B4A]",
+      iconWrap: "bg-[#142B4A]/15 text-[#142B4A]",
+    },
+  ];
+
+  const quickTools = [
+    {
+      to: "/public-updates",
+      title: copy.updatesTitle,
+      icon: BellRing,
+      style: "bg-[#EAF3FF] text-[#1A5FC2] border-[#BBD6FA]",
+    },
+    {
+      to: "/simplify-translate",
+      title: copy.translateTitle,
+      icon: Languages,
+      style: "bg-[#E6F8F6] text-[#0E7A6E] border-[#AEE6DF]",
+    },
+    {
+      to: "/accessibility",
+      title: copy.easyReadTitle,
+      icon: Accessibility,
+      style: "bg-[#F0ECFD] text-[#5D44C7] border-[#CFC3FA]",
+    },
+  ];
+
   return (
-    <div className="pb-12">
-      {/* Clean, Spacious Centered Hero */}
-      <section className="cm-hero-mesh text-white">
-        <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-20 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.35 }}
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-bold backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-[#18B6A4]" />
-              {copy.badge}
-            </span>
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12 space-y-8">
+      {/* Bright, Friendly Welcome Banner */}
+      <section className="rounded-3xl bg-gradient-to-r from-[#EBF3FC] via-[#E6F8F6] to-[#F0ECFD] border-2 border-white p-6 sm:p-10 text-center shadow-card">
+        <div className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-xs sm:text-sm font-extrabold text-[#2878E5] shadow-sm">
+          <Sparkles className="h-4 w-4 text-[#18B6A4]" />
+          <span>{t.nav.home} • Kasaragod</span>
+        </div>
 
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight sm:text-5xl leading-tight">
-              {copy.title}
-            </h1>
+        <h1 className="mt-4 text-3xl sm:text-4xl font-extrabold text-[#142B4A] leading-snug">
+          {copy.greeting}
+        </h1>
+        <p className="mt-2 text-base sm:text-lg font-semibold text-[#47607E]">
+          {copy.sub}
+        </p>
 
-            <p className="mx-auto mt-4 max-w-xl text-sm sm:text-lg text-[#D8E7F7] leading-relaxed">
-              {copy.sub}
-            </p>
-
-            {/* Primary Actions */}
-            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                to="/assistant"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-[#18B6A4] px-7 py-3.5 text-sm font-extrabold text-[#0A2622] shadow-lg transition-all hover:bg-[#23D4BF]"
-              >
-                <Sparkles className="h-4 w-4" />
-                {copy.askBtn}
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                to="/voice"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-2xl bg-white/15 border border-white/25 px-6 py-3.5 text-sm font-bold text-white backdrop-blur-sm transition-all hover:bg-white/25"
-              >
-                <Mic className="h-4 w-4 text-[#FFC857]" />
-                {copy.voiceBtn}
-              </Link>
-            </div>
-
-            {/* Clean Language Pills */}
-            <div className="mt-8 flex items-center justify-center gap-2">
-              {[
-                { code: "ml" as const, label: "മലയാളം" },
-                { code: "en" as const, label: "English" },
-                { code: "kn" as const, label: "ಕನ್ನಡ" },
-              ].map((l) => (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => setLanguage(l.code)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-bold transition-all ${
-                    language === l.code
-                      ? "bg-white text-[#142B4A] shadow"
-                      : "bg-white/10 text-white/90 hover:bg-white/20"
-                  }`}
-                >
-                  {l.label}
-                </button>
-              ))}
-            </div>
-          </motion.div>
+        {/* Big Clear Language Buttons */}
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+          {[
+            { code: "ml" as const, label: "മലയാളം" },
+            { code: "en" as const, label: "English" },
+            { code: "kn" as const, label: "ಕನ್ನಡ" },
+          ].map((l) => (
+            <button
+              key={l.code}
+              type="button"
+              onClick={() => setLanguage(l.code)}
+              className={`rounded-2xl px-5 py-2.5 text-sm sm:text-base font-extrabold transition-all ${
+                language === l.code
+                  ? "bg-[#142B4A] text-white shadow-md scale-105"
+                  : "bg-white text-[#142B4A] border border-[#CFE0F5] hover:bg-[#F7FAFE]"
+              }`}
+            >
+              {l.label}
+            </button>
+          ))}
         </div>
       </section>
 
-      {/* Spacious 2x2 Primary Module Cards */}
-      <section className="mx-auto max-w-4xl px-4 sm:px-6 -mt-8 relative z-10">
-        <div className="grid gap-4 sm:gap-6 sm:grid-cols-2">
-          {copy.cards.map((card) => {
-            const Icon = card.icon;
-            return (
-              <Link
-                key={card.to}
-                to={card.to}
-                className="cm-card-hover flex items-center gap-4 p-6 sm:p-7 group"
+      {/* 4 Big Colorful Elder-Friendly Action Cards */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+        {mainTiles.map((tile) => {
+          const Icon = tile.icon;
+          return (
+            <Link
+              key={tile.to}
+              to={tile.to}
+              className={`${tile.bg} rounded-3xl p-7 sm:p-8 shadow-card hover:shadow-card-hover transition-all hover:-translate-y-1 active:scale-[0.98] flex items-center gap-5`}
+            >
+              <div
+                className={`flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl ${tile.iconWrap}`}
               >
-                <div
-                  className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${card.iconBg} transition-transform group-hover:scale-105`}
-                >
-                  <Icon className="h-7 w-7" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <h2 className="text-base sm:text-lg font-extrabold text-[#142B4A]">
-                    {card.title}
-                  </h2>
-                  <p className="cm-muted mt-1 text-xs sm:text-sm text-[#5A7391]">
-                    {card.hint}
-                  </p>
-                </div>
-                <ArrowRight className="h-4 w-4 shrink-0 text-[#9BB4D1] group-hover:text-[#2878E5] group-hover:translate-x-1 transition-all" />
-              </Link>
-            );
-          })}
-        </div>
+                <Icon className="h-8 w-8" />
+              </div>
+              <span className="text-xl sm:text-2xl font-extrabold leading-tight">
+                {tile.title}
+              </span>
+            </Link>
+          );
+        })}
+      </section>
 
-        {/* Minimal Secondary Links Row */}
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-2.5 text-xs font-semibold">
-          <span className="text-[#5A7391]">{copy.moreLabel}</span>
-          <Link
-            to="/public-updates"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DCE8F7] px-3.5 py-1.5 text-[#142B4A] hover:border-[#2878E5] transition-colors"
-          >
-            <BellRing className="h-3.5 w-3.5 text-[#2878E5]" />
-            {t.nav.publicUpdates}
-          </Link>
-          <Link
-            to="/simplify-translate"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DCE8F7] px-3.5 py-1.5 text-[#142B4A] hover:border-[#18B6A4] transition-colors"
-          >
-            <Languages className="h-3.5 w-3.5 text-[#18B6A4]" />
-            {t.nav.simplifyTranslate}
-          </Link>
-          <Link
-            to="/accessibility"
-            className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#DCE8F7] px-3.5 py-1.5 text-[#142B4A] hover:border-[#8067E8] transition-colors"
-          >
-            <Accessibility className="h-3.5 w-3.5 text-[#8067E8]" />
-            {t.nav.accessibility}
-          </Link>
-        </div>
+      {/* 3 Simple Secondary Colorful Pills */}
+      <section className="grid grid-cols-3 gap-3 sm:gap-4">
+        {quickTools.map((tool) => {
+          const Icon = tool.icon;
+          return (
+            <Link
+              key={tool.to}
+              to={tool.to}
+              className={`${tool.style} border-2 rounded-2xl p-4 sm:p-5 flex flex-col items-center justify-center gap-2 text-center shadow-sm hover:-translate-y-0.5 transition-all`}
+            >
+              <Icon className="h-7 w-7" />
+              <span className="text-xs sm:text-base font-extrabold">{tool.title}</span>
+            </Link>
+          );
+        })}
       </section>
     </div>
   );
